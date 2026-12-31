@@ -1,0 +1,29 @@
+# Render Blueprint for SHAGHILNI (شغلني)
+# Review carefully before connecting this repository to Render.
+# Note: Persistent Disks require a paid Render instance plan (Starter or higher).
+services:
+  - type: web
+    name: shaghilni
+    runtime: node
+    plan: starter
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    disk:
+      name: shaghilni-data
+      mountPath: /var/data
+      sizeGB: 5
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 22.14.0
+      - key: DATA_DIR
+        value: /var/data
+      # Set this manually in the Render Dashboard Environment tab (never commit secrets).
+      - key: ADMIN_BOOTSTRAP_PASSCODE
+        sync: false
+      # Optional comma-separated exact HTTPS origins allowed for cross-origin API access
+      # (for example, future Capacitor Android bundled WebView: https://localhost).
+      - key: ALLOWED_ORIGINS
+        sync: false

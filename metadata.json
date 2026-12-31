@@ -1,0 +1,6 @@
+{
+  "name": "شغلني – SHAGHILNI",
+  "description": "منصة سورية لنشر فرص العمل والبحث عن العمال وأصحاب المهن والحرف في حلب وسائر المحافظات السورية.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
