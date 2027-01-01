@@ -1,0 +1,35 @@
+{
+  "id": "/",
+  "name": "شغلني - Shaghilni",
+  "short_name": "شغلني",
+  "description": "منصة عربية مجانية للبحث عن الوظائف وفرص العمل ونشر الإعلانات والتواصل المباشر عبر واتساب.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#0f2942",
+  "background_color": "#0f2942",
+  "categories": ["business", "productivity"],
+  "icons": [
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

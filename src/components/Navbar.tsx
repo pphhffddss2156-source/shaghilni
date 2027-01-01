@@ -2,6 +2,7 @@ import React from 'react';
 import { Heart, Home, PlusCircle, User as UserIcon } from 'lucide-react';
 import { AppView, User } from '../types.ts';
 import { Logo } from './Logo.tsx';
+import { PWAInstallButton } from './PWAInstallButton.tsx';
 
 interface NavbarProps {
   view: AppView;
@@ -78,7 +79,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             })}
           </nav>
 
-          <div className="flex items-center shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
+            <PWAInstallButton compact />
             <button
               type="button"
               onClick={onOpenPostJob}

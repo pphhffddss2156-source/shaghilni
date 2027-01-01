@@ -16,6 +16,18 @@ async function startServer() {
     );
   }
 
+  app.get('/sw.js', (_req, res, next) => {
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    res.setHeader('Service-Worker-Allowed', '/');
+    res.type('application/javascript; charset=utf-8');
+    next();
+  });
+
+  app.get('/manifest.json', (_req, res, next) => {
+    res.type('application/manifest+json; charset=utf-8');
+    next();
+  });
+
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({

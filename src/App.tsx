@@ -37,6 +37,8 @@ import { ProfileView } from './components/ProfileView.tsx';
 import { EmployerDashboard } from './components/EmployerDashboard.tsx';
 import { AdminDashboard } from './components/AdminDashboard.tsx';
 import { PlansSection } from './components/PlansSection.tsx';
+import { PWAInstallButton } from './components/PWAInstallButton.tsx';
+import { OfflineIndicator } from './components/OfflineIndicator.tsx';
 
 function ShaghilniApp() {
   const { user, hasAdmin } = useAuth();
@@ -333,6 +335,7 @@ function ShaghilniApp() {
                       >
                         أضف إعلان وظيفة
                       </button>
+                      <PWAInstallButton />
                     </div>
                   </div>
 
@@ -897,6 +900,7 @@ function ShaghilniApp() {
         onEditJob={handleEditJob}
         onNotify={notify}
       />
+      <OfflineIndicator />
     </div>
   );
 }
