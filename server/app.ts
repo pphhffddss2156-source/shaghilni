@@ -952,7 +952,7 @@ export function createApiApp(): express.Express {
     const isOwnerOrAdmin = viewer && (viewer.id === employerId || viewer.role === 'admin');
     const hasApplied = viewerAppliedJobIds.has(id);
     const showPhonePublic = Boolean(r.show_phone_public);
-    const canSeePhone = Boolean(isOwnerOrAdmin || hasApplied || (viewer && showPhonePublic));
+    const canSeePhone = Boolean(isOwnerOrAdmin || hasApplied || showPhonePublic);
     const rawPhone = String(r.contact_phone || '');
 
     return {
@@ -1005,9 +1005,11 @@ export function createApiApp(): express.Express {
     const params: Array<string | number> = [];
 
     if (q) {
-      conditions.push('(j.title LIKE ? OR j.description LIKE ? OR j.district LIKE ? OR u.company_name LIKE ?)');
+      conditions.push(
+        '(j.title LIKE ? OR j.description LIKE ? OR j.district LIKE ? OR j.city LIKE ? OR c.name_ar LIKE ? OR u.company_name LIKE ?)'
+      );
       const like = `%${q}%`;
-      params.push(like, like, like, like);
+      params.push(like, like, like, like, like, like);
     }
     if (city && city !== 'الكل') {
       conditions.push('j.city = ?');
@@ -1138,7 +1140,9 @@ export function createApiApp(): express.Express {
     const experienceRequired = normalizeText(req.body?.experienceRequired, 120);
     const salaryCurrency = req.body?.salaryCurrency === 'USD' ? 'USD' : 'SYP';
     const salaryNote = normalizeText(req.body?.salaryNote, 100);
-    const contactPhone = normalizePhone(req.body?.contactPhone || req.user!.phone);
+    const rawContactPhone =
+      typeof req.body?.contactPhone === 'string' ? req.body.contactPhone.trim() : '';
+    const contactPhone = rawContactPhone ? normalizePhone(rawContactPhone) : '';
     const showPhonePublic = req.body?.showPhonePublic ? 1 : 0;
 
     const salMin = req.body?.salaryMin !== '' && req.body?.salaryMin !== null && req.body?.salaryMin !== undefined
@@ -1161,11 +1165,15 @@ export function createApiApp(): express.Express {
       return;
     }
     if (jobType !== 'daily' && jobType !== 'temporary' && jobType !== 'permanent') {
-      res.status(400).json({ error: 'نوع العمل غير صحيح (يومي، مؤقت، أو دائم).' });
+      res.status(400).json({ error: 'نوع العمل غير صحيح (دوام كامل، دوام جزئي، أو يومي).' });
+      return;
+    }
+    if (!contactPhone) {
+      res.status(400).json({ error: 'حقل رقم الواتساب إلزامي لإضافة إعلان وظيفة.' });
       return;
     }
     if (!isValidPhone(contactPhone)) {
-      res.status(400).json({ error: 'يرجى إدخال رقم تواصل صحيح.' });
+      res.status(400).json({ error: 'يرجى إدخال رقم واتساب صحيح مع رمز الدولة (مثال: +963944123456 أو +905321234567).' });
       return;
     }
     if (salMin !== null && (!Number.isFinite(salMin) || salMin < 0)) {
@@ -1278,7 +1286,10 @@ export function createApiApp(): express.Express {
     );
     const salaryCurrency = (req.body?.salaryCurrency ?? existing.salary_currency) === 'USD' ? 'USD' : 'SYP';
     const salaryNote = normalizeText(req.body?.salaryNote ?? existing.salary_note, 100);
-    const contactPhone = normalizePhone(req.body?.contactPhone ?? existing.contact_phone);
+    const contactPhone =
+      req.body?.contactPhone !== undefined
+        ? normalizePhone(String(req.body.contactPhone || '').trim())
+        : normalizePhone(existing.contact_phone);
     const showPhonePublic =
       req.body?.showPhonePublic !== undefined
         ? req.body.showPhonePublic
@@ -1317,8 +1328,8 @@ export function createApiApp(): express.Express {
       res.status(400).json({ error: 'نوع العمل غير صحيح.' });
       return;
     }
-    if (!isValidPhone(contactPhone)) {
-      res.status(400).json({ error: 'رقم التواصل غير صحيح.' });
+    if (!contactPhone || !isValidPhone(contactPhone)) {
+      res.status(400).json({ error: 'يرجى إدخال رقم واتساب صحيح مع رمز الدولة.' });
       return;
     }
     if (salMin !== null && salMax !== null && salMax < salMin) {

@@ -144,4 +144,4 @@ export interface AdminStats {
   openReports: number;
 }
 
-export type AppView = 'home' | 'categories' | 'plans' | 'profile' | 'employer' | 'admin';
+export type AppView = 'home' | 'favorites' | 'categories' | 'plans' | 'profile' | 'employer' | 'admin';

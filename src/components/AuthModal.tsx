@@ -7,6 +7,7 @@ import { ApiError } from '../lib/api.ts';
 interface AuthModalProps {
   open: boolean;
   initialTab: 'login' | 'register' | 'admin-setup';
+  initialRole?: 'seeker' | 'employer';
   onClose: () => void;
   onSuccess?: (message: string) => void;
 }
@@ -14,6 +15,7 @@ interface AuthModalProps {
 export const AuthModal: React.FC<AuthModalProps> = ({
   open,
   initialTab,
+  initialRole = 'seeker',
   onClose,
   onSuccess,
 }) => {
@@ -49,12 +51,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   React.useEffect(() => {
     if (open) {
       setTab(initialTab);
+      setRole(initialRole);
       setError('');
     } else {
       setPassword('');
       setBootstrapPasscode('');
     }
-  }, [open, initialTab]);
+  }, [open, initialTab, initialRole]);
 
   if (!open) return null;
 

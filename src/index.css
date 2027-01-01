@@ -3,11 +3,13 @@
 @theme {
   --font-display: "Cairo", "IBM Plex Sans Arabic", system-ui, sans-serif;
   --font-body: "IBM Plex Sans Arabic", "Cairo", system-ui, sans-serif;
-  --color-brand: #0e6251;
-  --color-brand-hover: #0a4b3e;
-  --color-brand-soft: #eaf4f2;
-  --color-canvas: #f6f7f8;
-  --color-ink: #0f172a;
+  --color-navy: #0f2942;
+  --color-navy-hover: #173a5c;
+  --color-brand: #15803d;
+  --color-brand-hover: #166534;
+  --color-brand-soft: #ecfdf5;
+  --color-canvas: #f5f7fa;
+  --color-ink: #0f2942;
 }
 
 @layer base {
@@ -23,13 +25,12 @@
     font-family: var(--font-display);
   }
 
-  /* High-legibility minimum touch targets for Android & seniors */
   button, a, select, input[type="submit"] {
     touch-action: manipulation;
   }
 
   :focus-visible {
-    outline: 2px solid #0e6251;
+    outline: 2px solid #15803d;
     outline-offset: 2px;
   }
 

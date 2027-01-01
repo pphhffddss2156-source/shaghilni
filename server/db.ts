@@ -148,6 +148,7 @@ export function initDatabase(): void {
   `);
 
   seedStructuralTaxonomy();
+  seedSampleJobs();
 }
 
 /**
@@ -213,6 +214,20 @@ function seedStructuralTaxonomy(): void {
       description_ar: 'أعمال يومية فورية، مشاريع موسمية، عقود عمل دائمة',
       icon_key: 'clock',
       sort_order: 8,
+    },
+    {
+      id: 'sales',
+      name_ar: 'مبيعات وتسويق',
+      description_ar: 'مندوبو مبيعات، تسويق رقمي، خدمة عملاء، إدارة حسابات',
+      icon_key: 'trending',
+      sort_order: 9,
+    },
+    {
+      id: 'tech',
+      name_ar: 'برمجة وتقنية',
+      description_ar: 'تطوير مواقع وتطبيقات، دعم فني، شبكات، تصميم UI/UX',
+      icon_key: 'code',
+      sort_order: 10,
     },
   ];
 
@@ -289,6 +304,193 @@ function seedStructuralTaxonomy(): void {
       plan.sort_order
     );
   }
+}
+
+/**
+ * Idempotently seeds 6 diverse Arabic sample jobs requested by the user for initial showcase.
+ * Uses a permanently non-loginable sample employer account and sets a one-time lock in system_meta
+ * so deleted sample jobs are not re-created on server restarts.
+ */
+function seedSampleJobs(): void {
+  const locked = db
+    .prepare("SELECT value FROM system_meta WHERE key = 'sample_jobs_v1_seeded'")
+    .get() as { value: string } | undefined;
+  if (locked?.value) return;
+
+  const existingJobsCount = (
+    db.prepare('SELECT COUNT(*) AS c FROM jobs').get() as { c: number }
+  ).c;
+  const now = new Date();
+  const isoAgo = (hours: number) => new Date(now.getTime() - hours * 3600 * 1000).toISOString();
+
+  if (existingJobsCount === 0) {
+    const sampleEmployerId = 'sample-employer-shaghilni';
+    db.prepare(
+      `INSERT OR IGNORE INTO users
+        (id, role, full_name, company_name, phone, email, password_hash, city, district, is_suspended, created_at, updated_at)
+       VALUES (?, 'employer', 'إدارة النماذج التجريبية', 'وظائف تجريبية - شغلني', '+963944000000', NULL, '!disabled-sample-account', 'حلب', 'الجميلية', 0, ?, ?)`
+    ).run(sampleEmployerId, isoAgo(72), isoAgo(72));
+
+    const samples = [
+      {
+        id: 'sample-job-electrician-aleppo',
+        category_id: 'technicians',
+        title: 'كهربائي وفني طاقة شمسية محترف',
+        description:
+          'المهام المطلوبة:\n- تركيب وصيانة منظومات الطاقة الشمسية والبطاريات والإنفرترات.\n- تنفيذ التمديدات الكهربائية المنزلية والتجارية وفحص الأعطال.\n\nالشروط المطلوبة:\n- خبرة عملية لا تقل عن سنتين في مجال الكهرباء أو الطاقة الشمسية.\n- الالتزام بالمواعيد والقدرة على العمل ضمن فريق ميداني.\n- يفضل من يملك عدة عمل أساسية.',
+        city: 'حلب',
+        district: 'الحمدانية',
+        salary_min: 2200000,
+        salary_max: 3000000,
+        salary_currency: 'SYP',
+        salary_note: 'راتب شهري + حوافز تركيب',
+        work_hours: 'من 9 صباحاً حتى 5 مساءً',
+        job_type: 'permanent',
+        experience_required: 'سنتان على الأقل',
+        contact_phone: '+963944000101',
+        is_featured: 1,
+        hoursAgo: 2,
+      },
+      {
+        id: 'sample-job-barista-damascus',
+        category_id: 'hospitality',
+        title: 'باريستا ومقدم قهوة مختصة',
+        description:
+          'المهام المطلوبة:\n- تحضير المشروبات الساخنة والباردة والقهوة المختصة باحترافية.\n- الاهتمام بنظافة البار وتقديم خدمة راقية وسريعة للزبائن.\n\nالشروط المطلوبة:\n- خبرة سنة على الأقل في مجال الكافيهات.\n- لباقة في التعامل وحسن المظهر.\n- القدرة على العمل في الفترة المسائية.',
+        city: 'دمشق',
+        district: 'المزة',
+        salary_min: 1400000,
+        salary_max: 1800000,
+        salary_currency: 'SYP',
+        salary_note: 'أجر شهري + إكراميات',
+        work_hours: 'مسائي (6 ساعات يومياً)',
+        job_type: 'temporary',
+        experience_required: 'سنة واحدة',
+        contact_phone: '+963944000102',
+        is_featured: 0,
+        hoursAgo: 5,
+      },
+      {
+        id: 'sample-job-sales-aleppo',
+        category_id: 'sales',
+        title: 'مندوب مبيعات وتسويق ميداني',
+        description:
+          'المهام المطلوبة:\n- زيارة المحلات والعملاء الجدد لتعريفهم بمنتجات الشركة.\n- متابعة الطلبيات الأسبوعية وإعداد تقارير المبيعات اليومية.\n\nالشروط المطلوبة:\n- مهارات تواصل وإقناع عالية ومعرفة جيدة بمناطق حلب.\n- خبرة سابقة في المبيعات أو التوزيع.\n- راتب ثابت مع عمولة مجزية على المبيعات.',
+        city: 'حلب',
+        district: 'الجميلية',
+        salary_min: 1800000,
+        salary_max: 2600000,
+        salary_currency: 'SYP',
+        salary_note: 'ثابت + عمولة مبيعات',
+        work_hours: 'من 9 صباحاً حتى 4 مساءً',
+        job_type: 'permanent',
+        experience_required: 'سنة في المبيعات',
+        contact_phone: '+963944000103',
+        is_featured: 1,
+        hoursAgo: 9,
+      },
+      {
+        id: 'sample-job-react-dev-damascus',
+        category_id: 'tech',
+        title: 'مطور واجهات أمامية (React / TypeScript)',
+        description:
+          'المهام المطلوبة:\n- تطوير واجهات ويب متجاوبة وسريعة باستخدام React وTailwind CSS.\n- ربط الواجهات مع REST APIs وتحسين تجربة المستخدم على الهواتف.\n\nالشروط المطلوبة:\n- خبرة عملية لا تقل عن سنة في React وTypeScript.\n- إتقان تصميم الصفحات العربية (RTL).\n- إمكانية العمل عن بُعد أو من المكتب في أبو رمانة.',
+        city: 'دمشق',
+        district: 'أبو رمانة',
+        salary_min: 450,
+        salary_max: 700,
+        salary_currency: 'USD',
+        salary_note: 'راتب شهري حسب الخبرة',
+        work_hours: 'دوام كامل مرن (8 ساعات)',
+        job_type: 'permanent',
+        experience_required: 'سنة إلى 3 سنوات',
+        contact_phone: '+963944000104',
+        is_featured: 0,
+        hoursAgo: 14,
+      },
+      {
+        id: 'sample-job-delivery-homs',
+        category_id: 'drivers',
+        title: 'سائق فان توصيل وطلبات سريعة',
+        description:
+          'المهام المطلوبة:\n- استلام وتوصيل الطلبات داخل أحياء مدينة حمص ومحيطها.\n- التأكد من سلامة البضائع وتسليم الفواتير في الوقت المحدد.\n\nالشروط المطلوبة:\n- شهادة قيادة سارية المفعول وخبرة في قيادة الفان أو السيارة الصغيرة.\n- أمانة ودقة في المواعيد.\n- الدفع يومي في نهاية كل وردية عمل.',
+        city: 'حمص',
+        district: 'الحمرا',
+        salary_min: 100000,
+        salary_max: 140000,
+        salary_currency: 'SYP',
+        salary_note: 'أجر يومي + بدل وقود',
+        work_hours: '8 ساعات يومياً',
+        job_type: 'daily',
+        experience_required: 'شهادة سوق عمومية أو خاصة',
+        contact_phone: '+963944000105',
+        is_featured: 0,
+        hoursAgo: 20,
+      },
+      {
+        id: 'sample-job-factory-latakia',
+        category_id: 'factories',
+        title: 'فني تشغيل خط إنتاج وتعبئة غذائية',
+        description:
+          'المهام المطلوبة:\n- تشغيل ومراقبة آلات التعبئة والتغليف على خط الإنتاج.\n- التأكد من معايير الجودة والنظافة وسلامة المنتجات.\n\nالشروط المطلوبة:\n- جدية والتزام بأوقات الدوام والعمل بنظام الورديات.\n- خبرة مسبقة في المعامل تُعد ميزة إضافية.\n- المواصلات مؤمنة من وسط المدينة.',
+        city: 'اللاذقية',
+        district: 'الزراعة',
+        salary_min: 1700000,
+        salary_max: 2200000,
+        salary_currency: 'SYP',
+        salary_note: 'راتب شهري + مواصلات مؤمنة',
+        work_hours: 'من 8 صباحاً حتى 4 مساءً',
+        job_type: 'permanent',
+        experience_required: 'غير مطلوبة (يوجد تدريب)',
+        contact_phone: '+963944000106',
+        is_featured: 0,
+        hoursAgo: 28,
+      },
+    ];
+
+    const insertJob = db.prepare(`
+      INSERT OR IGNORE INTO jobs (
+        id, employer_id, category_id, title, description, city, district,
+        salary_min, salary_max, salary_currency, salary_note, work_hours,
+        job_type, experience_required, contact_phone, show_phone_public,
+        status, is_featured, content_fingerprint, views_count, created_at, updated_at
+      ) VALUES (
+        ?, ?, ?, ?, ?, ?, ?,
+        ?, ?, ?, ?, ?,
+        ?, ?, ?, 1,
+        'active', ?, ?, 0, ?, ?
+      )
+    `);
+
+    for (const s of samples) {
+      const ts = isoAgo(s.hoursAgo);
+      insertJob.run(
+        s.id,
+        sampleEmployerId,
+        s.category_id,
+        s.title,
+        s.description,
+        s.city,
+        s.district,
+        s.salary_min,
+        s.salary_max,
+        s.salary_currency,
+        s.salary_note,
+        s.work_hours,
+        s.job_type,
+        s.experience_required,
+        s.contact_phone,
+        s.is_featured,
+        `sample:${s.id}`,
+        ts,
+        ts
+      );
+    }
+  }
+
+  db.prepare(
+    "INSERT OR REPLACE INTO system_meta (key, value) VALUES ('sample_jobs_v1_seeded', ?)"
+  ).run(now.toISOString());
 }
 
 export function cleanExpiredSessions(): void {

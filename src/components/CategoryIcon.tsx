@@ -2,9 +2,11 @@ import React from 'react';
 import {
   Briefcase,
   Clock,
+  Code2,
   Factory,
   Hammer,
   Package,
+  TrendingUp,
   Truck,
   Utensils,
   Wrench,
@@ -34,6 +36,10 @@ export const CategoryIcon: React.FC<CategoryIconProps> = ({
       return <Package className={className} />;
     case 'clock':
       return <Clock className={className} />;
+    case 'trending':
+      return <TrendingUp className={className} />;
+    case 'code':
+      return <Code2 className={className} />;
     default:
       return <Briefcase className={className} />;
   }

@@ -1,16 +1,20 @@
 import React, { useEffect, useState } from 'react';
 import {
   Briefcase,
+  Building2,
   CheckCircle2,
   Clock,
   Flag,
+  Heart,
   Lock,
   MapPin,
+  MessageCircle,
   Phone,
   X,
 } from 'lucide-react';
 import { Job, ReportReason, User } from '../types.ts';
 import {
+  buildWhatsAppUrl,
   formatFullDateAr,
   formatSalary,
   JOB_TYPE_LABELS,
@@ -21,6 +25,8 @@ import { apiRequest, ApiError } from '../lib/api.ts';
 interface JobDetailModalProps {
   job: Job | null;
   user: User | null;
+  isFavorite?: boolean;
+  onToggleFavorite?: (jobId: string) => void;
   onClose: () => void;
   onOpenAuth: () => void;
   onApplied: (jobId: string) => void;
@@ -31,6 +37,8 @@ interface JobDetailModalProps {
 export const JobDetailModal: React.FC<JobDetailModalProps> = ({
   job,
   user,
+  isFavorite = false,
+  onToggleFavorite,
   onClose,
   onOpenAuth,
   onApplied,
@@ -127,74 +135,100 @@ export const JobDetailModal: React.FC<JobDetailModalProps> = ({
     freshJob.salaryCurrency,
     freshJob.salaryNote
   );
+  const whatsappUrl = freshJob.contactPhone
+    ? buildWhatsAppUrl(freshJob.contactPhone, freshJob.title)
+    : null;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/55 backdrop-blur-xs p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#0F2942]/60 backdrop-blur-xs p-0 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="job-detail-title"
     >
       <div className="w-full sm:max-w-2xl max-h-[92vh] overflow-y-auto bg-white rounded-t-3xl sm:rounded-2xl border border-slate-200 p-6">
+        <div className="w-10 h-1.5 bg-slate-300 rounded-full mx-auto mb-4 sm:hidden" aria-hidden="true" />
+
         <div className="flex items-start justify-between gap-4 pb-4 border-b border-slate-100">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-slate-500 mb-1.5">
               {freshJob.isFeatured && (
                 <>
-                  <span className="font-semibold text-[#B45309]">إعلان مميز</span>
+                  <span className="font-semibold text-[#15803D]">فرصة مميزة</span>
                   <span aria-hidden="true">·</span>
                 </>
               )}
               <span>{freshJob.categoryName}</span>
               <span aria-hidden="true">·</span>
-              <span>{JOB_TYPE_LABELS[freshJob.jobType]}</span>
+              <span className="font-medium text-[#0F2942]">{JOB_TYPE_LABELS[freshJob.jobType]}</span>
             </div>
             <h2
               id="job-detail-title"
-              className="font-display text-2xl font-bold text-[#0F172A] leading-snug"
+              className="font-display text-2xl font-bold text-[#0F2942] leading-snug"
             >
               {freshJob.title}
             </h2>
             {freshJob.employerName && (
-              <p className="mt-1 text-[15px] text-slate-600 font-medium">
+              <p className="mt-1.5 inline-flex items-center gap-1.5 text-[15px] text-slate-600 font-medium">
+                <Building2 className="w-4 h-4 text-slate-400 shrink-0" />
                 {freshJob.employerName}
               </p>
             )}
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 cursor-pointer shrink-0"
-            aria-label="إغلاق"
-          >
-            <X className="w-5 h-5" />
-          </button>
+
+          <div className="flex items-center gap-2 shrink-0">
+            {onToggleFavorite && (
+              <button
+                type="button"
+                onClick={() => onToggleFavorite(freshJob.id)}
+                aria-label={isFavorite ? 'إزالة من المفضلة' : 'حفظ في المفضلة'}
+                aria-pressed={isFavorite}
+                className={`min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl border transition-colors cursor-pointer ${
+                  isFavorite
+                    ? 'border-[#15803D]/30 bg-[#ECFDF5] text-[#15803D]'
+                    : 'border-slate-200 text-slate-500 hover:bg-slate-50'
+                }`}
+              >
+                <Heart className={`w-5 h-5 ${isFavorite ? 'fill-[#15803D]' : ''}`} />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 cursor-pointer"
+              aria-label="إغلاق"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
         {/* Key facts strip */}
         <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3 pb-5 border-b border-slate-100 text-[15px]">
           <div className="flex items-center gap-2.5 text-slate-700">
-            <MapPin className="w-4 h-4 text-[#0E6251] shrink-0" />
+            <MapPin className="w-4 h-4 text-[#0F2942] shrink-0" />
             <span>
               {freshJob.city} — {freshJob.district}
             </span>
           </div>
-          <div className="flex items-center gap-2.5 text-slate-900 font-semibold tabular-nums">
-            <Briefcase className="w-4 h-4 text-[#0E6251] shrink-0" />
+          <div className="flex items-center gap-2.5 text-[#15803D] font-bold tabular-nums">
+            <Briefcase className="w-4 h-4 text-[#15803D] shrink-0" />
             <span>{salaryText}</span>
           </div>
           <div className="flex items-center gap-2.5 text-slate-700">
-            <Clock className="w-4 h-4 text-[#0E6251] shrink-0" />
+            <Clock className="w-4 h-4 text-[#0F2942] shrink-0" />
             <span>{freshJob.workHours || 'تُحدد عند التواصل'}</span>
           </div>
-          <div className="text-slate-600 tabular-nums">
-            الخبرة: {freshJob.experienceRequired || 'غير محددة'}
+          <div className="text-slate-700 tabular-nums">
+            <span className="font-semibold text-[#0F2942]">الخبرة والشروط:</span>{' '}
+            {freshJob.experienceRequired || 'غير محددة'}
           </div>
         </div>
 
+        {/* Full tasks & requirements */}
         <div className="mt-5 space-y-2">
-          <h3 className="font-display text-base font-bold text-[#0F172A]">
-            تفاصيل العمل
+          <h3 className="font-display text-base font-bold text-[#0F2942]">
+            الوصف الكامل للمهام والشروط
           </h3>
           <p className="text-[15px] text-slate-700 leading-8 whitespace-pre-line">
             {freshJob.description}
@@ -204,35 +238,49 @@ export const JobDetailModal: React.FC<JobDetailModalProps> = ({
           </p>
         </div>
 
-        {/* Privacy-protected contact phone block */}
-        <div className="mt-5 p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        {/* Primary contact & WhatsApp actions */}
+        <div className="mt-5 p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 text-[15px]">
             {freshJob.contactPhone ? (
               <>
-                <Phone className="w-5 h-5 text-[#0E6251] shrink-0" />
-                <span className="font-bold text-[#0F172A]" dir="ltr">
+                <Phone className="w-5 h-5 text-[#0F2942] shrink-0" />
+                <span className="font-bold text-[#0F2942]" dir="ltr">
                   {freshJob.contactPhone}
                 </span>
               </>
             ) : (
               <>
                 <Lock className="w-4 h-4 text-slate-500 shrink-0" />
-                <span className="text-slate-700">
+                <span className="text-slate-700 text-[14px]">
                   {freshJob.phoneVisibleRule === 'login_required'
-                    ? 'سجّل الدخول لإظهار رقم التواصل'
-                    : 'يظهر رقم صاحب العمل بعد التقديم على الوظيفة حمايةً للخصوصية'}
+                    ? 'سجّل الدخول لإظهار رقم التواصل وواتساب'
+                    : 'يظهر رقم التواصل وواتساب بعد التقديم على الوظيفة حمايةً للخصوصية'}
                 </span>
               </>
             )}
           </div>
+
           {freshJob.contactPhone && (
-            <a
-              href={`tel:${freshJob.contactPhone}`}
-              className="min-h-[42px] px-4 rounded-xl bg-[#0E6251] hover:bg-[#0A4B3E] text-white text-sm font-semibold inline-flex items-center gap-2"
-            >
-              <Phone className="w-4 h-4" />
-              اتصال مباشر
-            </a>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {whatsappUrl && (
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="min-h-[44px] px-4 rounded-xl bg-[#15803D] hover:bg-[#166534] text-white text-sm font-semibold inline-flex items-center justify-center gap-2"
+                >
+                  <MessageCircle className="w-4 h-4" />
+                  تواصل عبر واتساب
+                </a>
+              )}
+              <a
+                href={`tel:${freshJob.contactPhone}`}
+                className="min-h-[44px] px-4 rounded-xl border border-[#0F2942]/25 bg-white hover:bg-slate-100 text-[#0F2942] text-sm font-semibold inline-flex items-center justify-center gap-2"
+              >
+                <Phone className="w-4 h-4" />
+                اتصال
+              </a>
+            </div>
           )}
         </div>
 
@@ -245,18 +293,18 @@ export const JobDetailModal: React.FC<JobDetailModalProps> = ({
                 onClose();
                 onEditJob(freshJob);
               }}
-              className="min-h-[46px] px-5 rounded-xl bg-[#0E6251] hover:bg-[#0A4B3E] text-white text-[15px] font-semibold cursor-pointer"
+              className="min-h-[46px] px-5 rounded-xl bg-[#0F2942] hover:bg-[#173A5C] text-white text-[15px] font-semibold cursor-pointer"
             >
               تعديل الإعلان
             </button>
           </div>
         )}
 
-        {/* Application area for job seekers & guests */}
+        {/* Application area */}
         {!isOwnerOrAdmin && (
           <div className="mt-6 pt-5 border-t border-slate-100">
             {freshJob.hasApplied ? (
-              <div className="p-4 rounded-xl bg-[#EAF4F2] border border-[#0E6251]/25 flex items-center gap-3 text-[#0E6251]">
+              <div className="p-4 rounded-xl bg-[#ECFDF5] border border-[#15803D]/25 flex items-center gap-3 text-[#166534]">
                 <CheckCircle2 className="w-5 h-5 shrink-0" />
                 <span className="text-[15px] font-semibold">
                   لقد تقدمت على هذه الوظيفة بنجاح — يمكنك متابعة الرد من قسم «حسابي».
@@ -264,21 +312,21 @@ export const JobDetailModal: React.FC<JobDetailModalProps> = ({
               </div>
             ) : !user ? (
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <p className="text-[15px] text-slate-600">
-                  التقديم مجاني بالكامل. سجّل دخولك كباحث عن عمل للتقديم مباشرة.
+                <p className="text-[14px] text-slate-600">
+                  التقديم مجاني بالكامل. سجّل دخولك كباحث عن عمل لإرسال طلبك مباشرة.
                 </p>
                 <button
                   type="button"
                   onClick={onOpenAuth}
-                  className="min-h-[48px] px-6 rounded-xl bg-[#0E6251] hover:bg-[#0A4B3E] text-white text-[15px] font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+                  className="min-h-[48px] px-6 rounded-xl bg-[#0F2942] hover:bg-[#173A5C] text-white text-[15px] font-semibold whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  دخول والتقديم مجاناً
+                  تقديم على الوظيفة
                 </button>
               </div>
             ) : user.role === 'seeker' ? (
               <form onSubmit={handleApply} className="space-y-4">
-                <h3 className="font-display text-base font-bold text-[#0F172A]">
-                  التقديم السريع (مجاني تماماً)
+                <h3 className="font-display text-base font-bold text-[#0F2942]">
+                  تقديم على الوظيفة (مجاني تماماً)
                 </h3>
                 {applyError && (
                   <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm" role="alert">
@@ -294,8 +342,8 @@ export const JobDetailModal: React.FC<JobDetailModalProps> = ({
                     rows={3}
                     value={coverNote}
                     onChange={(e) => setCoverNote(e.target.value)}
-                    placeholder="مثال: لدي خبرة 3 سنوات في قيادة الفان وأعرف جميع مناطق حلب جيداً."
-                    className="w-full px-4 py-3 rounded-xl border border-slate-300 text-[15px] focus:border-[#0E6251] focus:outline-none"
+                    placeholder="مثال: لدي خبرة 3 سنوات في هذا المجال وأستطيع المباشرة فوراً."
+                    className="w-full px-4 py-3 rounded-xl border border-slate-300 text-[15px] focus:border-[#0F2942] focus:outline-none"
                   />
                 </div>
                 <label className="flex items-start gap-3 cursor-pointer">
@@ -303,7 +351,7 @@ export const JobDetailModal: React.FC<JobDetailModalProps> = ({
                     type="checkbox"
                     checked={sharePhone}
                     onChange={(e) => setSharePhone(e.target.checked)}
-                    className="mt-1 w-5 h-5 accent-[#0E6251] shrink-0"
+                    className="mt-1 w-5 h-5 accent-[#15803D] shrink-0"
                   />
                   <span className="text-[14px] text-slate-700">
                     أوافق على إظهار رقم هاتفي لصاحب هذا الإعلان فقط لغرض التواصل بخصوص الوظيفة.
@@ -312,9 +360,9 @@ export const JobDetailModal: React.FC<JobDetailModalProps> = ({
                 <button
                   type="submit"
                   disabled={applying}
-                  className="w-full min-h-[48px] rounded-xl bg-[#0E6251] hover:bg-[#0A4B3E] disabled:opacity-60 text-white text-[15px] font-semibold cursor-pointer"
+                  className="w-full min-h-[48px] rounded-xl bg-[#15803D] hover:bg-[#166534] disabled:opacity-60 text-white text-[15px] font-semibold cursor-pointer"
                 >
-                  {applying ? 'جاري إرسال الطلب...' : 'إرسال طلب التقديم'}
+                  {applying ? 'جاري إرسال الطلب...' : 'تقديم على الوظيفة'}
                 </button>
               </form>
             ) : (

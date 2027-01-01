@@ -45,16 +45,38 @@ export function normalizeMultiline(value: unknown, maxLen: number): string {
 export function normalizePhone(raw: unknown): string {
   if (typeof raw !== 'string') return '';
   const arabicDigits = '٠١٢٣٤٥٦٧٨٩';
+  const persianDigits = '۰۱۲۳۴۵۶۷۸۹';
   let converted = '';
   for (const ch of raw.trim()) {
-    const idx = arabicDigits.indexOf(ch);
-    converted += idx >= 0 ? String(idx) : ch;
+    const aIdx = arabicDigits.indexOf(ch);
+    if (aIdx >= 0) {
+      converted += String(aIdx);
+      continue;
+    }
+    const pIdx = persianDigits.indexOf(ch);
+    if (pIdx >= 0) {
+      converted += String(pIdx);
+      continue;
+    }
+    converted += ch;
   }
   const hasPlus = converted.startsWith('+');
-  const digits = converted.replace(/\D/g, '');
+  let digits = converted.replace(/\D/g, '');
   if (!digits) return '';
-  if (digits.startsWith('00963')) return `+963${digits.slice(5)}`;
-  if (digits.startsWith('963')) return `+963${digits.slice(3)}`;
+  if (digits.startsWith('00') && digits.length > 8) {
+    digits = digits.slice(2);
+    if (digits.startsWith('9630') && digits.length === 13) digits = `963${digits.slice(4)}`;
+    if (digits.startsWith('900') && digits.length === 13) digits = `90${digits.slice(3)}`;
+    return `+${digits}`;
+  }
+  if (digits.startsWith('963')) {
+    const rest = digits.slice(3).replace(/^0+/, '');
+    return `+963${rest}`;
+  }
+  if (digits.startsWith('90') && digits.length >= 12) {
+    const rest = digits.slice(2).replace(/^0+/, '');
+    return `+90${rest}`;
+  }
   if (digits.startsWith('09') && digits.length === 10) return `+963${digits.slice(1)}`;
   if (hasPlus) return `+${digits}`;
   return digits;

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Briefcase, Grid2x2, Home, ShieldCheck, User as UserIcon } from 'lucide-react';
+import { Heart, Home, PlusCircle, User as UserIcon } from 'lucide-react';
 import { AppView, User } from '../types.ts';
 import { Logo } from './Logo.tsx';
 
@@ -7,6 +7,7 @@ interface NavbarProps {
   view: AppView;
   onNavigate: (view: AppView) => void;
   user: User | null;
+  favoritesCount: number;
   onOpenAuth: (tab?: 'login' | 'register' | 'admin-setup') => void;
   onOpenPostJob: () => void;
 }
@@ -15,59 +16,25 @@ export const Navbar: React.FC<NavbarProps> = ({
   view,
   onNavigate,
   user,
+  favoritesCount,
   onOpenAuth,
   onOpenPostJob,
 }) => {
   const navItems: Array<{ id: AppView; label: string }> = [
-    { id: 'home', label: 'الوظائف' },
-    { id: 'categories', label: 'الأقسام' },
-    { id: 'plans', label: 'باقات الشركات' },
+    { id: 'home', label: 'الرئيسية' },
+    { id: 'favorites', label: favoritesCount > 0 ? `المفضلة (${favoritesCount})` : 'المفضلة' },
+    { id: 'categories', label: 'التصنيفات' },
   ];
 
   if (user?.role === 'employer') {
     navItems.push({ id: 'employer', label: 'إعلاناتي' });
-  }
-  if (user?.role === 'admin') {
-    navItems.push({ id: 'admin', label: 'الإدارة' });
-  }
-  if (user) {
-    navItems.push({ id: 'profile', label: 'حسابي' });
-  }
-
-  const handlePrimaryAction = () => {
-    if (!user) {
-      onOpenAuth('register');
-    } else if (user.role === 'employer' || user.role === 'admin') {
-      onOpenPostJob();
-    } else {
-      onNavigate('profile');
-    }
-  };
-
-  const primaryLabel = !user
-    ? 'دخول أو حساب'
-    : user.role === 'employer' || user.role === 'admin'
-      ? 'نشر فرصة عمل'
-      : 'ملفي الشخصي';
-
-  const mobileTabs: Array<{ id: AppView; label: string; icon: React.ReactNode }> = [
-    { id: 'home', label: 'الوظائف', icon: <Home className="w-5 h-5" /> },
-    { id: 'categories', label: 'الأقسام', icon: <Grid2x2 className="w-5 h-5" /> },
-  ];
-
-  if (user?.role === 'employer') {
-    mobileTabs.push({ id: 'employer', label: 'إعلاناتي', icon: <Briefcase className="w-5 h-5" /> });
   } else if (user?.role === 'admin') {
-    mobileTabs.push({ id: 'admin', label: 'الإدارة', icon: <ShieldCheck className="w-5 h-5" /> });
+    navItems.push({ id: 'admin', label: 'الإدارة' });
   } else {
-    mobileTabs.push({ id: 'plans', label: 'الشركات', icon: <Briefcase className="w-5 h-5" /> });
+    navItems.push({ id: 'plans', label: 'للشركات' });
   }
 
-  mobileTabs.push({
-    id: 'profile',
-    label: user ? 'حسابي' : 'دخول',
-    icon: <UserIcon className="w-5 h-5" />,
-  });
+  navItems.push({ id: 'profile', label: user ? 'حسابي' : 'دخول' });
 
   return (
     <>
@@ -92,11 +59,17 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => onNavigate(item.id)}
-                  className={`py-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer border-b-2 ${
+                  onClick={() => {
+                    if (item.id === 'profile' && !user) {
+                      onOpenAuth('login');
+                    } else {
+                      onNavigate(item.id);
+                    }
+                  }}
+                  className={`py-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer border-b-2 tabular-nums ${
                     active
-                      ? 'text-[#0E6251] border-[#0E6251] font-semibold'
-                      : 'text-slate-600 border-transparent hover:text-slate-900'
+                      ? 'text-[#0F2942] border-[#15803D] font-semibold'
+                      : 'text-slate-600 border-transparent hover:text-[#0F2942]'
                   }`}
                 >
                   {item.label}
@@ -108,46 +81,76 @@ export const Navbar: React.FC<NavbarProps> = ({
           <div className="flex items-center shrink-0">
             <button
               type="button"
-              onClick={handlePrimaryAction}
-              className="min-h-[40px] md:min-h-[42px] px-4 md:px-5 rounded-xl bg-[#0E6251] hover:bg-[#0A4B3E] text-white text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              onClick={onOpenPostJob}
+              className="min-h-[40px] md:min-h-[42px] px-4 md:px-5 rounded-xl bg-[#15803D] hover:bg-[#166534] text-white text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              {primaryLabel}
+              أضف وظيفة
             </button>
           </div>
         </div>
       </header>
 
-      {/* Mobile bottom tab bar - compact thumb zone */}
+      {/* Fixed mobile bottom navigation bar: الرئيسية، الوظائف المفضلة، أضف وظيفة، حسابي */}
       <nav
         className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 pb-safe"
-        aria-label="التنقل السريع"
+        aria-label="التنقل السفلي"
       >
-        <div className="grid grid-cols-4 h-14">
-          {mobileTabs.map((tab) => {
-            const active =
-              view === tab.id || (tab.id === 'profile' && !user && false);
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => {
-                  if (tab.id === 'profile' && !user) {
-                    onOpenAuth('login');
-                  } else {
-                    onNavigate(tab.id);
-                  }
-                }}
-                className={`flex flex-col items-center justify-center gap-0.5 min-h-[44px] transition-colors cursor-pointer ${
-                  active ? 'text-[#0E6251]' : 'text-slate-500 hover:text-slate-800'
+        <div className="grid grid-cols-4 h-16 items-center">
+          <button
+            type="button"
+            onClick={() => onNavigate('home')}
+            className={`flex flex-col items-center justify-center gap-0.5 min-h-[44px] transition-colors cursor-pointer ${
+              view === 'home' ? 'text-[#0F2942] font-semibold' : 'text-slate-500 hover:text-[#0F2942]'
+            }`}
+          >
+            <Home className={`w-5 h-5 ${view === 'home' ? 'text-[#15803D]' : ''}`} />
+            <span className="text-[11px] leading-tight whitespace-nowrap">الرئيسية</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigate('favorites')}
+            className={`relative flex flex-col items-center justify-center gap-0.5 min-h-[44px] transition-colors cursor-pointer ${
+              view === 'favorites' ? 'text-[#0F2942] font-semibold' : 'text-slate-500 hover:text-[#0F2942]'
+            }`}
+          >
+            <span className="relative">
+              <Heart
+                className={`w-5 h-5 ${
+                  view === 'favorites' ? 'text-[#15803D] fill-[#15803D]' : ''
                 }`}
-              >
-                {tab.icon}
-                <span className="text-[11px] font-medium leading-tight whitespace-nowrap">
-                  {tab.label}
+              />
+              {favoritesCount > 0 && (
+                <span className="absolute -top-1.5 -left-2 min-w-[16px] h-4 px-1 rounded-full bg-[#15803D] text-white text-[10px] font-bold flex items-center justify-center tabular-nums leading-none">
+                  {favoritesCount > 99 ? '99+' : favoritesCount}
                 </span>
-              </button>
-            );
-          })}
+              )}
+            </span>
+            <span className="text-[11px] leading-tight whitespace-nowrap">المفضلة</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenPostJob}
+            className="flex flex-col items-center justify-center gap-0.5 min-h-[44px] text-[#15803D] hover:text-[#166534] font-semibold transition-colors cursor-pointer"
+          >
+            <PlusCircle className="w-5 h-5" />
+            <span className="text-[11px] leading-tight whitespace-nowrap">أضف وظيفة</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (!user) onOpenAuth('login');
+              else onNavigate('profile');
+            }}
+            className={`flex flex-col items-center justify-center gap-0.5 min-h-[44px] transition-colors cursor-pointer ${
+              view === 'profile' ? 'text-[#0F2942] font-semibold' : 'text-slate-500 hover:text-[#0F2942]'
+            }`}
+          >
+            <UserIcon className={`w-5 h-5 ${view === 'profile' ? 'text-[#15803D]' : ''}`} />
+            <span className="text-[11px] leading-tight whitespace-nowrap">حسابي</span>
+          </button>
         </div>
       </nav>
     </>
